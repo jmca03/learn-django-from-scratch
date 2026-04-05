@@ -1,0 +1,11 @@
+# Virtual Environments
+.venv
+
+# Environment Variables
+.env
+
+# Jetbrains
+.idea
+
+# Database
+db.sqlite3
