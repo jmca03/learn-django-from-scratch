@@ -147,14 +147,258 @@ urlpatterns = [...]
 ```
 
     This will allow you to access the polls app using `polls:index`.
+---
 
+# Views
+
+## Function-based Views
+```python
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.shortcuts import render, get_object_or_404
+
+# polls/views.py
+def index(request: HttpRequest) -> HttpResponse:
+    """
+    The index page of the polls app.
+
+    Args:
+        request (HttpRequest): The HTTP request object.
+
+    Returns:
+        HttpResponse: The HTTP response object.
+    """
+    import polls.models
+    latest_question_list = polls.models.Question.objects.order_by("-published_at")[:5]
+
+    return render(
+        request,
+        'polls/v1/index.html',
+        {'latest_question_list': latest_question_list}
+    )
+
+# url.py
+from django.urls import path
+from polls import views
+
+path('v1/', views.index, name='v1_index'),
+```
+
+## Class-based Views
+
+### Using default template
+
+#### ListView
+```python
+# polls/views.py
+from django.views.generic import ListView
+from django.db.models import QuerySet
+from polls.models import Question
+
+class QuestionListView(ListView):
+    """
+    Generic view for displaying a list of questions.
+    Similar to the index view and IndexView in the polls app.
+    """
+    context_object_name = 'latest_question_list'
+
+    def get_queryset(self) -> QuerySet:
+        """
+        Default query set for the index view.
+
+        Returns:
+            (QuerySet): The latest 5 questions.
+        """
+        return Question.objects.order_by('-published_at')[:5]
+
+# polls/urls.py
+from django.urls import path
+from polls.views import QuestionListView
+
+path('', QuestionListView.as_view(), name='index'),
+```
+
+```html
+<!-- polls/templates/polls/question_list.html -->
+{% if latest_question_list %}
+<ul>
+    {% for question in latest_question_list %}
+    <li><a href="{% url 'polls:detail' question.id %}">{{ question.text }}</a></li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>No polls are available.</p>
+{% endif %}
+```
+
+    The default template name should be <model>_list.html in order to properly render the list.
+
+
+#### DetailView
+```python
+# polls/views.py
+from django.views import generic
+from polls.models import Question
+
+class QuestionDetailView(generic.DetailView):
+    """
+    The detail view of the polls app.
+    """
+    model = Question
+
+# polls/urls.py
+from django.urls import path
+from polls.views import QuestionDetailView
+path('<int:pk>/', QuestionDetailView.as_view(), name='detail'),
+```
+
+```html
+<!-- polls/templates/polls/question_detail.html -->
+<form action="{% url 'polls:vote' question.id %}" method="post">
+    {% csrf_token %}
+    <fieldset>
+        <legend><h1>{{ question.question_text }}</h1></legend>
+        {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+        {% for choice in question.choices.all %}
+        <input type="radio" name="choice" id="choice{{ forloop.counter }}" value="{{ choice.id }}">
+        <label for="choice{{ forloop.counter }}">{{ choice.text }}</label><br>
+        {% endfor %}
+    </fieldset>
+    <input type="submit" value="Vote">
+</form>
+```
+
+
+### Using custom template
+
+#### ListView
+
+```python
+# polls/views.py
+from django.views.generic import ListView
+from django.db.models import QuerySet
+from polls.models import Question
+
+class IndexView(ListView):
+    """
+    Generic view for displaying a list of objects
+    Similar to the index view in the polls app.
+    """
+    template_name = 'polls/v2/index.html'
+    context_object_name = 'latest_question_list'
+
+    def get_queryset(self) -> QuerySet:
+        """
+        Default query set for the index view.
+
+        Returns:
+            (QuerySet): The latest 5 questions.
+        """
+        return Question.objects.order_by('-published_at')[:5]
+
+# polls/urls.py
+from django.urls import path
+from polls.views import IndexView
+
+path('v2/', IndexView.as_view(), name='v2_index'),
+```
+
+```html
+<!-- polls/templates/v2/index.html -->
+{% if latest_question_list %}
+<ul>
+    {% for question in latest_question_list %}
+    <li><a href="{% url 'polls:v2_detail' question.id %}">{{ question.text }}</a></li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>No polls are available.</p>
+{% endif %}
+
+#### Customizing the queryset for the detail view
+```python
+# polls/views.py
+from django.views import generic
+from polls.models import Question
+
+class QuestionDetailView(generic.DetailView):
+    """
+    The detail view of the polls app.
+    """
+    model = Question
+
+    def get_queryset(self) -> QuerySet:
+        """
+        Override the default queryset to exclude future questions.
+
+        Returns:
+            (QuerySet): The questions that are published.
+        """
+        return Question.objects.filter(published_at__lte=timezone.now())
+
+# polls/urls.py
+from django.urls import path
+from polls.views import QuestionDetailView
+path('<int:pk>/', QuestionDetailView.as_view(), name='detail'),
+```
+
+```html
+<!-- polls/templates/polls/question_detail.html -->
+<form action="{% url 'polls:vote' question.id %}" method="post">
+    {% csrf_token %}
+    <fieldset>
+        <legend><h1>{{ question.question_text }}</h1></legend>
+        {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+        {% for choice in question.choices.all %}
+        <input type="radio" name="choice" id="choice{{ forloop.counter }}" value="{{ choice.id }}">
+        <label for="choice{{ forloop.counter }}">{{ choice.text }}</label><br>
+        {% endfor %}
+    </fieldset>
+    <input type="submit" value="Vote">
+</form>
+```
+
+#### DetailView
+
+```python
+# polls/views.py
+from django.views import generic
+from polls.models import Question
+
+class DetailView(generic.DetailView):
+    """
+    The detail view of the polls app.
+    """
+    model = Question
+    template_name = 'polls/v2/detail.html'
+
+# polls/urls.py
+from django.urls import path
+from polls.views import DetailView
+path('v2/<int:pk>/', DetailView.as_view(), name='v2_detail'),
+```
+
+```html
+<!-- polls/templates/v2/detail.html -->
+<form action="{% url 'polls:vote' question.id %}" method="post">
+    {% csrf_token %}
+    <fieldset>
+        <legend><h1>{{ question.text }}</h1></legend>
+        {% if error_message %}<p><strong>{{ error_message }}</strong></p>{% endif %}
+        {% for choice in question.choices.all %}
+        <input type="radio" name="choice" id="choice{{ forloop.counter }}" value="{{ choice.id }}">
+        <label for="choice{{ forloop.counter }}">{{ choice.text }}</label><br>
+        {% endfor %}
+    </fieldset>
+    <input type="submit" value="Vote">
+</form>
+```
+---
 
 # Shell
 
 ```python
 python manage.py shell
 ```
-
 
 ---
 ## References
