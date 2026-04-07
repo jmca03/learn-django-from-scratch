@@ -401,5 +401,220 @@ python manage.py shell
 ```
 
 ---
+# Templates
+
+## Inside the App folder
+1. Create a folder named `templates` inside the app folder.
+2. Add namespace folder inside the `templates` folder.
+   This is the recommended way to organize templates.
+3. Create a file inside the namespace folder.
+
+Example:
+
+```html
+<!-- polls/templates/polls/index.html -->
+<!-- 
+Notice that inside the templates folder, we have another folder called polls
+This is the recommended way to organize templates.
+-->
+<h1>Polls</h1>
+```
+---
+# Static Files
+
+## Inside the App folder
+1. Create a folder named `static` inside the app folder.
+2. Add namespace folder inside the `static` folder.
+   This is the recommended way to organize static files.
+3. Create a file inside the namespace folder.
+
+Example:
+```css
+/* polls/static/polls/style.css */
+/*
+Notice that inside the static folder,
+There is another folder called polls.
+This is the recommended way to organize static files.
+ */
+ */
+*/
+ */
+h1 {
+    color: red;
+}
+
+```
+---
+# Admin
+
+## Registering Models
+
+```python
+# polls/admin.py
+from django.contrib import admin
+from polls.models import Question
+
+admin.site.register(Question)
+```
+
+### Customizing the Admin Interface
+
+```python
+# polls/admin.py
+from django.contrib import admin
+from polls.models import Question
+
+class QuestionAdmin(admin.ModelAdmin):
+    """
+    Admin interface configuration for managing Question model.
+
+    This class is used to define the custom behavior and appearance of the admin
+    interface for the Question model. It allows reordering and grouping of fields
+    to improve usability within the Django admin panel.
+
+    Attributes:
+        fieldsets (list): A list of fieldset configurations defining the groupings
+            and order of fields to display in the admin form.
+    """
+
+    # Re-order the fields
+    # fields = [
+    #     'published_at',
+    #     'text'
+    # ]
+
+    fieldsets = [
+        (None, {'fields': ['text']}),
+        ('Date Information', {'fields': ['published_at']}),
+    ]
+```
+
+### Allowing creating Question with Choices
+
+```python
+# polls/admin.py
+from django.contrib import admin
+from polls.models import Question, Choice
+
+class ChoiceInline(admin.TabularInline):
+    """
+    Represents an inline configuration for the Choice model in the admin interface.
+
+    Provides a stacked layout for managing related Choice instances within the admin
+    panel. This configuration is used to manage multiple Choice instances associated
+    with a parent object.
+
+    Attributes:
+        model (Type[Model]): The model class associated with this inline, which is 
+            Choice in this case.
+        extra (int): The default number of empty forms displayed for adding 
+            additional instances.
+    """
+    model = Choice
+    extra = 3
+
+class QuestionAdmin(admin.ModelAdmin):
+    """
+    Admin interface configuration for managing Question model.
+
+    This class is used to define the custom behavior and appearance of the admin
+    interface for the Question model. It allows reordering and grouping of fields
+    to improve usability within the Django admin panel.
+
+    Attributes:
+        fieldsets (list): A list of fieldset configurations defining the groupings
+            and order of fields to display in the admin form.
+    """
+
+fieldsets = [
+    (None, {'fields': ['text']}),
+    ('Date Information', {'fields': ['published_at']}),
+]
+inlines = [
+    ChoiceInline,
+]
+
+admin.site.register(Question, QuestionAdmin)
+
+```
+
+### StackedInline
+    
+    This stacked layout is useful for displaying related objects in a compact,
+    vertical format.
+
+```python
+# polls/admin.py
+from django.contrib import admin
+from polls.models import Question, Choice
+
+class ChoiceInline(admin.StackedInline):
+    ...
+```
+
+### TabularInline
+    
+    This tabular layout is useful for displaying related objects in a compact,
+    horizontal format.
+
+```python
+# polls/admin.py
+from django.contrib import admin
+from polls.models import Question, Choice
+
+class ChoiceInline(admin.TabularInline):
+    ...
+```
+### Modify the model method
+```python
+# polls/models.py
+import datetime
+
+from django.contrib import admin
+from django.db import models
+from django.utils import timezone
+
+
+class Question(models.Model):
+    ...
+
+    @admin.display(
+        boolean=True,
+        ordering='published_at',
+        description='Published recently?',
+    )
+    def was_published_recently(self) -> bool:
+        ...
+
+```
+
+### Filters
+
+#### Other
+```python
+# polls/admin.py
+from django.contrib import admin
+from polls.models import Question
+
+class QuestionAdmin(admin.ModelAdmin):
+    ...
+    list_filter = ['published_at']
+    ...
+```
+
+#### Search bar
+```python
+# polls/admin.py
+from django.contrib import admin
+from django.db.models import Q
+from polls.models import Question
+
+class QuestionAdmin(admin.ModelAdmin):
+    ...
+    search_fields = ['text']
+```
+
+
+---
 ## References
 https://docs.djangoproject.com/
