@@ -444,6 +444,37 @@ h1 {
 }
 
 ```
+
+## Override the default template
+
+Example: Override the Admin default template to change the Django administration to another text.
+Note: This is not recommended approach for changing the text but rather it is only a good example.
+See [Overriding the Admin attributes](#overriding-the-admin-attributes)
+
+```html
+<!-- templates/admin/base_site.html -->
+{% extends "admin/base.html" %}
+
+{% extends "admin/base.html" %}
+
+{#{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}#}
+{% block title %}Learning Django from the scratch user{% endblock %}
+
+{% block branding %}
+{#    <div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:_('Django administration') }}</a></div>#}
+<div id="site-name"><a href="{% url 'admin:index' %}">Learning Django from the scratch</a></div>
+{% if user.is_anonymous %}
+{% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+```
+
+Use this link to see all the default templates of admin:
+https://github.com/django/django/tree/main/django/contrib/admin/templates/admin
+
+
 ---
 # Admin
 
@@ -614,6 +645,22 @@ class QuestionAdmin(admin.ModelAdmin):
     search_fields = ['text']
 ```
 
+## Overriding the Admin attributes
+```python
+# learning_django_from_scratch/urls.py
+
+# Site header for the admin site.
+admin.site.site_header = 'Learning Django from Scratch'
+# Tab title for the admin site.
+admin.site.site_title = 'Learning Django from Scratch Administration'
+# Tab title for the admin index page.
+admin.site.index_title = 'Dashboard'
+# ------
+
+path('admin/', ...)
+...
+
+```
 
 ---
 ## References

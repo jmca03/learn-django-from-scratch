@@ -17,6 +17,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+# Site header for the admin site.
+admin.site.site_header = 'Learning Django from Scratch'
+# Tab title for the admin site.
+admin.site.site_title = 'Learning Django from Scratch Administration'
+# Tab title for the admin index page.
+admin.site.index_title = 'Dashboard'
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('polls/', include('polls.urls')),
